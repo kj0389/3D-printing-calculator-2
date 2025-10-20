@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Custom 3D Print Price Calculator</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: auto; }
+    h2 { margin-top: 40px; }
+    label { display: block; margin: 8px 0 4px; }
+    input, select { width: 100%; padding: 6px; box-sizing: border-box; }
+    .section { border: 1px solid #ccc; padding: 15px; margin-top: 20px; }
+    .result { font-size: 1.2em; margin-top: 20px; }
+  </style>
+</head>
+<body>
+
+  <h1>3D Print Price Calculator</h1>
+
+  <div class="section" id="printInfo">
+    <h2>Print Info</h2>
+    <label for="jobName">Job Name</label>
+    <input type="text" id="jobName" placeholder="Enter job name">
+    <label for="currency">Currency</label>
+    <select id="currency">
+      <option value="$">$ – US Dollar</option>
+      <option value="€">€ – Euro</option>
+      <option value="R">R – South African Rand</option>
+      <!-- add other currencies as needed -->
+    </select>
+    <label for="printTimeH">Printing Time (hours)</label>
+    <input type="number" id="printTimeH" value="0" min="0" step="0.1">
+    <label for="printTimeM">Printing Time (minutes)</label>
+    <input type="number" id="printTimeM" value="0" min="0" step="1">
+    <label for="filWeight">Filament Weight (grams)</label>
+    <input type="number" id="filWeight" value="0" min="0" step="0.1">
+  </div>
+
+  <div class="section" id="filamentSection">
+    <h2>Filament</h2>
+    <label for="filType">Filament Type</label>
+    <select id="filType">
+      <option value="PLA">PLA</option>
+      <option value="PETG">PETG</option>
+      <option value="ASA">ASA</option>
+      <option value="PCBlend">PC Blend</option>
+      <option value="Other">Other</option>
+    </select>
+    <label for="spoolPrice">Spool Price (in chosen currency)</label>
+    <input type="number" id="spoolPrice" value="0" min="0" step="0.01">
+    <label for="spoolWeight">Spool Weight (grams)</label>
+    <input type="number" id="spoolWeight" value="1000" min="0" step="1">
+    <label for="markupPercent">Markup %</label>
+    <input type="number" id="markupPercent" value="20" min="0" step="1">
+    <p>Total Filament Cost: <span id="filamentCost">0</span></p>
+  </div>
+
+  <div class="section" id="electricitySection">
+    <h2>Electricity (optional)</h2>
+    <label for="powerW">Power Consumption (W)</label>
+    <input type="number" id="powerW" value="0" min="0" step="1">
+    <label for="energyCost">Energy Cost (currency per kWh)</label>
+    <input type="number" id="energyCost" value="0" min="0" step="0.01">
+    <p>Total Electricity Cost: <span id="elecCost">0</span></p>
+  </div>
+
+  <div class="section" id="laborSection">
+    <h2>Labor Cost (optional)</h2>
+    <label for="prepTime">Print Preparation Time (minutes)</label>
+    <input type="number" id="prepTime" value="0" min="0" step="1">
+    <label for="prepRate">Cost per Hour (currency)</label>
+    <input type="number" id="prepRate" value="0" min="0" step="0.01">
+    <label for="postTime">Post-processing Time (minutes)</label>
+    <input type="number" id="postTime" value="0" min="0" step="1">
+    <label for="postRate">Cost per Hour (currency)</label>
+    <input type="number" id="postRate" value="0" min="0" step="0.01">
+    <p>Total Labor Cost: <span id="laborCost">0</span></p>
+  </div>
+
+  <div class="section" id="machineSection">
+    <h2>Machine & Upkeep (optional)</h2>
+    <label for="printerCost">Printer Cost (currency)</label>
+    <input type="number" id="printerCost" value="0" min="0" step="0.01">
+    <label for="investmentReturn">Years to Recoup Investment</label>
+    <input type="number" id="investmentReturn" value="0" min="0" step="0.1">
+    <label for="dailyUsage">Daily Commercial Usage (hours)</label>
+    <input type="number" id="dailyUsage" value="0" min="0" step="0.1">
+    <label for="repairPercent">Repair % of Purchase Cost</label>
+    <input type="number" id="repairPercent" value="5" min="0" step="1">
+    <p>Total Machine & Upkeep Cost: <span id="machineCost">0</span></p>
+  </div>
+
+  <div class="section" id="otherSection">
+    <h2>Other Costs</h2>
+    <label for="otherCost">Other Cost (currency)</label>
+    <input type="number" id="otherCost" value="0" min="0" step="0.01">
+  </div>
+
+  <div class="section" id="vatSection">
+    <h2>VAT/Tax</h2>
+    <label for="vatPercent">VAT %</label>
+    <input type="number" id="vatPercent" value="15" min="0" step="0.1">
+  </div>
+
+  <div class="result">
+    <strong>Final Price: <span id="finalPrice">0</span> <span id="currencySymbol">$</span></strong>
+  </div>
+
+  <button onclick="calculate()">Calculate Price</button>
+
+  <script>
+    function calculate() {
+      const currency = document.getElementById('currency').value;
+      document.getElementById('currencySymbol').innerText = currency;
+      const timeH = parseFloat(document.getElementById('printTimeH').value) || 0;
+      const timeM = parseFloat(document.getElementById('printTimeM').value) || 0;
+      const weightG = parseFloat(document.getElementById('filWeight').value) || 0;
+
+      // filament cost
+      const spoolPrice = parseFloat(document.getElementById('spoolPrice').value) || 0;
+      const spoolWeight = parseFloat(document.getElementById('spoolWeight').value) || 0;
+      const markup = parseFloat(document.getElementById('markupPercent').value) || 0;
+      let filamentCost = 0;
+      if (spoolWeight > 0) {
+        filamentCost = (spoolPrice / spoolWeight) * weightG;
+        filamentCost *= (1 + markup/100);
+      }
+      document.getElementById('filamentCost').innerText = filamentCost.toFixed(2);
+
+      // electricity cost
+      const powerW = parseFloat(document.getElementById('powerW').value) || 0;
+      const energyCost = parseFloat(document.getElementById('energyCost').value) || 0;
+      const totalHours = timeH + (timeM / 60);
+      const kWhUsed = (powerW * totalHours) / 1000;
+      const elecCost = kWhUsed * energyCost;
+      document.getElementById('elecCost').innerText = elecCost.toFixed(2);
+
+      // labor cost
+      const prepMin = parseFloat(document.getElementById('prepTime').value) || 0;
+      const prepRate = parseFloat(document.getElementById('prepRate').value) || 0;
+      const postMin = parseFloat(document.getElementById('postTime').value) || 0;
+      const postRate = parseFloat(document.getElementById('postRate').value) || 0;
+      const laborCost = (prepMin/60)*prepRate + (postMin/60)*postRate;
+      document.getElementById('laborCost').innerText = laborCost.toFixed(2);
+
+      // machine & upkeep cost
+      const printerCost = parseFloat(document.getElementById('printerCost').value) || 0;
+      const invReturnYears = parseFloat(document.getElementById('investmentReturn').value) || 0;
+      const dailyUsage = parseFloat(document.getElementById('dailyUsage').value) || 0;
+      const repairPct = parseFloat(document.getElementById('repairPercent').value) || 0;
+      let machineCost = 0;
+      if (invReturnYears > 0 && dailyUsage > 0) {
+        const dailyCost = printerCost / (invReturnYears * 365);
+        const repairCostDaily = (printerCost * (repairPct/100)) / (invReturnYears * 365);
+        machineCost = (dailyCost + repairCostDaily) * totalHours / dailyUsage;
+      }
+      document.getElementById('machineCost').innerText = machineCost.toFixed(2);
+
+      // other cost
+      const otherCost = parseFloat(document.getElementById('otherCost').value) || 0;
+
+      // VAT
+      const vatPct = parseFloat(document.getElementById('vatPercent').value) || 0;
+
+      // final price
+      const sum = filamentCost + elecCost + laborCost + machineCost + otherCost;
+      const final = sum * (1 + vatPct/100);
+      document.getElementById('finalPrice').innerText = final.toFixed(2);
+    }
+  </script>
+
+</body>
+</html>
